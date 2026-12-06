@@ -22,8 +22,10 @@ public class TokenService {
         try {
             Algorithm algorithm = Algorithm.HMAC256(secret);
             return JWT.create()
+                    .withClaim("role", usuario.getRole().name())
                     .withIssuer("estoque-rancho-api")
                     .withSubject(usuario.getNomeGuerra())
+                    .withClaim("role", usuario.getRole().name())
                     .withExpiresAt(gerarDataExpiracao())
                     .sign(algorithm);
         } catch (JWTCreationException exception) {

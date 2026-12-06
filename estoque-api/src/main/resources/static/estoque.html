@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rancho - Estoque, Gastos QR e Usuários</title>
+    <style>
+        body {
+          font-family: Arial, sans-serif;
+          background: #141816;
+          color: #f1f5f9;
+          margin: 0;
+          padding: 20px;
+        }
+        .topo {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          max-width: 1050px;
+          margin: 0 auto 16px;
+          background: #1e2521;
+          padding: 14px 20px;
+          border-radius: 10px;
+        }
+        .container {
+          max-width: 1050px;
+          margin: 0 auto;
+        }
+        .abas {
+          display: flex;
+          gap: 8px;
+          margin-bottom: 16px;
+          flex-wrap: wrap;
+        }
+        .card {
+          background: #1e2521;
+          padding: 18px;
+          border-radius: 10px;
+          margin-bottom: 16px;
+        }
+        .grid-2 {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          gap: 12px;
+        }
+        .grid-form {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+          gap: 10px;
+          margin-top: 10px;
+        }
+        .resumo-box {
+          background: #141816;
+          border: 1px solid #2d3732;
+          border-radius: 8px;
+          padding: 14px;
+        }
+        .resumo-valor {
+          font-size: 24px;
+          font-weight: bold;
+          color: #4ade80;
+          margin-top: 4px;
+        }
+        label {
+          display: block;
+          font-size: 12px;
+          color: #94a3b8;
+          margin-bottom: 4px;
+        }
+        input, select {
+          width: 100%;
+          padding: 8px;
+          border-radius: 6px;
+          border: 1px solid #334155;
+          background: #0f1311;
+          color: #fff;
+          box-sizing: border-box;
+        }
+        button {
+          padding: 8px 13px;
+          border: none;
+          border-radius: 6px;
+          background: #2e7d32;
+          color: #fff;
+          font-weight: bold;
+          cursor: pointer;
+        }
+        button:hover {
+          background: #256628;
+        }
+        button.secundario {
+          background: #334155;
+        }
+        button.secundario:hover {
+          background: #475569;
+        }
+        button.perigo {
+          background: #b91c1c;
+          padding: 6px 10px;
+          font-size: 12px;
+        }
+        button.perigo:hover {
+          background: #991b1b;
+        }
+        button.aviso-btn {
+          background: #b45309;
+          padding: 6px 10px;
+          font-size: 12px;
+        }
+        button.aviso-btn:hover {
+          background: #92400e;
+        }
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-top: 10px;
+          font-size: 14px;
+        }
+        th, td {
+          text-align: left;
+          padding: 9px;
+          border-bottom: 1px solid #2d3732;
+        }
+        .msg {
+          margin-top: 10px;
+          font-size: 13px;
+          color: #f87171;
+        }
+        .sucesso {
+          color: #4ade80;
+        }
+        .oculto {
+          display: none;
+        }
+    </style>
+</head>
+<body>
+<div class="topo">
+    <div>
+        <strong>Sistema de Controle do Rancho</strong>
+        <div id="usuarioInfo" style="font-size: 13px; color: #94a3b8;"></div>
+    </div>
+    <button class="secundario" id="btnSair">Sair</button>
+</div>
+
+<div class="container">
+    <div class="abas">
+        <button class="secundario" onclick="mostrarAba('abaEstoque')">Estoque (QR / QS)</button>
+        <button class="secundario" onclick="mostrarAba('abaGastos')">Gastos Semanal / Mensal</button>
+        <button class="secundario oculto" id="btnAbaUsuarios" onclick="mostrarAba('abaUsuarios')">Gerenciar Usuários</button>
+    </div>
+
+    <div id="statusGlobal" class="msg"></div>
+
+    <!-- ABA 1: ESTOQUE -->
+    <div id="abaEstoque">
+        <div class="card oculto" id="cardCadastroAlimento">
+            <h3 style="margin-top: 0;">Cadastrar Alimento</h3>
+            <form id="formAlimento">
+                <div class="grid-form">
+                    <div>
+                        <label>Nome</label>
+                        <input type="text" id="nome" placeholder="Ex: Arroz 1kg" required />
+                    </div>
+                    <div>
+                        <label>Quantidade</label>
+                        <input type="number" id="quantidade" min="1" required />
+                    </div>
+                    <div>
+                        <label>Depósito</label>
+                        <select id="tipoDeposito" required>
+                            <option value="QR">QR</option>
+                            <option value="QS">QS</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Data de Chegada</label>
+                        <input type="date" id="dataChegada" required />
+                    </div>
+                    <div>
+                        <label>Data de Validade</label>
+                        <input type="date" id="dataValidade" required />
+                    </div>
+                </div>
+                <button type="submit" style="margin-top: 12px;">Salvar Alimento</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top: 0;">Itens em Estoque</h3>
+            <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                <button class="secundario" onclick="carregarAlimentos('TODOS')">Todos</button>
+                <button class="secundario" onclick="carregarAlimentos('QR')">Depósito QR</button>
+                <button class="secundario" onclick="carregarAlimentos('QS')">Depósito QS</button>
+            </div>
+
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nome</th>
+                    <th>Qtd</th>
+                    <th>Depósito</th>
+                    <th>Chegada</th>
+                    <th>Validade</th>
+                    <th id="thAcoesEstoque">Ações</th>
+                </tr>
+                </thead>
+                <tbody id="tabelaAlimentos"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ABA 2: GASTOS SEMANAL / MENSAL -->
+    <div id="abaGastos" class="oculto">
+        <div class="card">
+            <h3 style="margin-top: 0;">Resumo de Consumo / Gastos</h3>
+            <div class="grid-form">
+                <div>
+                    <label>Depósito</label>
+                    <select id="filtroDepositoGasto" onchange="atualizarResumosGasto()">
+                        <option value="QR" selected>QR (Principal)</option>
+                        <option value="QS">QS</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Item Específico (opcional)</label>
+                    <select id="filtroAlimentoGasto" onchange="atualizarResumosGasto()">
+                        <option value="">Todos os itens do depósito</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-top: 14px;">
+                <div class="resumo-box">
+                    <div>Gasto na Semana</div>
+                    <div class="resumo-valor" id="gastoSemana">0</div>
+                </div>
+                <div class="resumo-box">
+                    <div>Gasto no Mês</div>
+                    <div class="resumo-valor" id="gastoMes">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card oculto" id="cardRegistrarConsumo">
+            <h3 style="margin-top: 0;">Registrar Saída / Consumo Diário</h3>
+            <form id="formConsumo">
+                <div class="grid-form">
+                    <div>
+                        <label>Alimento</label>
+                        <select id="consumoAlimentoId" required></select>
+                    </div>
+                    <div>
+                        <label>Quantidade Gasta</label>
+                        <input type="number" id="consumoQuantidade" min="1" placeholder="Ex: 10" required />
+                    </div>
+                    <div>
+                        <label>Data da Saída</label>
+                        <input type="date" id="consumoData" required />
+                    </div>
+                </div>
+                <button type="submit" style="margin-top: 12px;">Registrar Gasto</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ABA 3: GESTÃO DE USUÁRIOS (ADMIN) -->
+    <div id="abaUsuarios" class="oculto">
+        <div class="card">
+            <h3 style="margin-top: 0;">Cadastrar Novo Militar</h3>
+            <form id="formNovoUsuario">
+                <div class="grid-form">
+                    <div>
+                        <label>Nome de Guerra</label>
+                        <input type="text" id="novoNomeGuerra" placeholder="Ex: Sd Costa" required />
+                    </div>
+                    <div>
+                        <label>Senha</label>
+                        <input type="password" id="novaSenhaUsuario" required />
+                    </div>
+                    <div>
+                        <label>Perfil (Role)</label>
+                        <select id="novaRoleUsuario" required>
+                            <option value="USER">USER (Soldado)</option>
+                            <option value="ADMIN">ADMIN (Sargento)</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" style="margin-top: 12px;">Cadastrar Usuário</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top: 0;">Usuários Cadastrados</h3>
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nome de Guerra</th>
+                    <th>Role</th>
+                    <th>Ações</th>
+                </tr>
+                </thead>
+                <tbody id="tabelaUsuarios"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = "http://localhost:8080";
+    const token = localStorage.getItem("token");
+    const nomeGuerra = localStorage.getItem("nomeGuerra") || "Militar";
+
+    if (!token) {
+      window.location.href = "/login.html";
+    }
+
+    function setMsg(texto, isOk = false) {
+      const el = document.getElementById("statusGlobal");
+      el.textContent = texto;
+      el.className = isOk ? "msg sucesso" : "msg";
+    }
+
+    function obterRole(jwt) {
+      try {
+        const payload = JSON.parse(atob(jwt.split(".")[1]));
+        return payload.role || "USER";
+      } catch {
+        return "USER";
+      }
+    }
+
+    const role = obterRole(token);
+    const isAdmin = role === "ADMIN";
+
+    document.getElementById("usuarioInfo").textContent = `Logado como: ${nomeGuerra} (${role})`;
+    document.getElementById("dataChegada").valueAsDate = new Date();
+    document.getElementById("consumoData").valueAsDate = new Date();
+
+    if (isAdmin) {
+      document.getElementById("cardCadastroAlimento").classList.remove("oculto");
+      document.getElementById("cardRegistrarConsumo").classList.remove("oculto");
+      document.getElementById("btnAbaUsuarios").classList.remove("oculto");
+    } else {
+      document.getElementById("thAcoesEstoque").classList.add("oculto");
+    }
+
+    document.getElementById("btnSair").addEventListener("click", () => {
+      localStorage.removeItem("token");
+      localStorage.removeItem("nomeGuerra");
+      window.location.href = "/login.html";
+    });
+
+    function mostrarAba(idAba) {
+      ["abaEstoque", "abaGastos", "abaUsuarios"].forEach((id) => {
+        document.getElementById(id).classList.add("oculto");
+      });
+      document.getElementById(idAba).classList.remove("oculto");
+      setMsg("");
+
+      if (idAba === "abaGastos") {
+        popularSelectsAlimentos();
+        atualizarResumosGasto();
+      } else if (idAba === "abaUsuarios" && isAdmin) {
+        carregarUsuarios();
+      }
+    }
+
+    async function carregarAlimentos(filtro = "TODOS") {
+      setMsg("");
+      const url = filtro === "TODOS"
+        ? `${API_URL}/api/alimentos` : `${API_URL}/api/alimentos/deposito/${filtro}`;  const res = await fetch(url, { headers: { "Authorization": `Bearer ${token}` }
+      });
+
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem("token");
+        window.location.href = "/login.html";
+        return;
+      }
+
+      const lista = await res.json();
+      const tbody = document.getElementById("tabelaAlimentos");
+      tbody.innerHTML = "";
+
+      lista.forEach((item) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${item.id}</td>
+          <td>${item.nome}</td>
+          <td>${item.quantidade}</td>
+          <td>${item.tipoDeposito}</td>
+          <td>${item.dataChegada || "-"}</td>
+          <td>${item.dataValidade || "-"}</td>
+          ${isAdmin ? `<td><button class="perigo" onclick="excluirAlimento(${item.id})">Excluir</button></td>` : ""}
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("formAlimento").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        nome: document.getElementById("nome").value.trim(),
+        quantidade: Number(document.getElementById("quantidade").value),
+        tipoDeposito: document.getElementById("tipoDeposito").value,
+        dataChegada: document.getElementById("dataChegada").value,
+        dataValidade: document.getElementById("dataValidade").value
+      };
+
+      const res = await fetch(`${API_URL}/api/alimentos`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}` }, body: JSON.stringify(payload) });  if (res.ok) { document.getElementById("formAlimento").reset(); document.getElementById("dataChegada").valueAsDate = new Date(); setMsg("Alimento cadastrado.", true); carregarAlimentos(); } else { setMsg("Erro ao cadastrar alimento."); } });  async function excluirAlimento(id) { const res = await fetch(`${API_URL}/api/alimentos/${id}`, { method: "DELETE", headers: { "Authorization": `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setMsg("Alimento excluído.", true);
+        carregarAlimentos();
+      } else {
+        setMsg("Erro ao excluir alimento.");
+      }
+    }
+
+    async function popularSelectsAlimentos() {
+      const res = await fetch(`${API_URL}/api/alimentos`, { headers: { "Authorization": `Bearer ${token}` }
+      });
+      if (!res.ok) return;
+      const lista = await res.json();
+
+      const selFiltro = document.getElementById("filtroAlimentoGasto");
+      const selConsumo = document.getElementById("consumoAlimentoId");
+      const valorAtualFiltro = selFiltro.value;
+
+      selFiltro.innerHTML = `<option value="">Todos os itens do depósito</option>`;
+      selConsumo.innerHTML = "";
+
+      lista.forEach((a) => {
+        selFiltro.innerHTML += `<option value="${a.id}">${a.nome} (${a.tipoDeposito})</option>`;
+        selConsumo.innerHTML += `<option value="${a.id}">${a.nome} — Estoque: ${a.quantidade} (${a.tipoDeposito})</option>`;
+      });
+
+      if (valorAtualFiltro) selFiltro.value = valorAtualFiltro;
+    }
+
+    async function atualizarResumosGasto() {
+      const deposito = document.getElementById("filtroDepositoGasto").value;
+      const alimentoId = document.getElementById("filtroAlimentoGasto").value;
+      const query = `deposito=${encodeURIComponent(deposito)}${alimentoId ? `&alimentoId=${encodeURIComponent(alimentoId)}` : ""}`;
+
+      const [resSemana, resMes] = await Promise.all([
+        fetch(`${API_URL}/api/consumo/resumo/semanal?${query}`, { headers: { "Authorization": `Bearer ${token}` } }), fetch(`${API_URL}/api/consumo/resumo/mensal?${query}`, { headers: { "Authorization": `Bearer ${token}` } })
+      ]);
+
+      if (resSemana.ok) {
+        const dSemana = await resSemana.json();
+        document.getElementById("gastoSemana").textContent = dSemana.totalGasto;
+      }
+      if (resMes.ok) {
+        const dMes = await resMes.json();
+        document.getElementById("gastoMes").textContent = dMes.totalGasto;
+      }
+    }
+
+    document.getElementById("formConsumo").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        alimentoId: Number(document.getElementById("consumoAlimentoId").value),
+        quantidadeGasta: Number(document.getElementById("consumoQuantidade").value),
+        dataMovimentacao: document.getElementById("consumoData").value
+      };
+
+      const res = await fetch(`${API_URL}/api/consumo`, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        document.getElementById("consumoQuantidade").value = "";
+        setMsg("Consumo registrado e estoque atualizado.", true);
+        await carregarAlimentos();
+        await popularSelectsAlimentos();
+        await atualizarResumosGasto();
+      } else {
+        const texto = await res.text();
+        setMsg(texto || "Erro ao registrar consumo.");
+      }
+    });
+
+    async function carregarUsuarios() {
+      const res = await fetch(`${API_URL}/api/usuarios`, { headers: { "Authorization": `Bearer ${token}` }
+      });
+      if (!res.ok) return;
+      const usuarios = await res.json();
+      const tbody = document.getElementById("tabelaUsuarios");
+      tbody.innerHTML = "";
+
+      usuarios.forEach((u) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${u.id}</td>
+          <td>${u.nomeGuerra}</td>
+          <td>${u.role}</td>
+          <td style="display: flex; gap: 6px;">
+            <button class="aviso-btn" onclick="mudarSenhaUsuario(${u.id}, '${u.nomeGuerra}')">Mudar Senha</button>
+            <button class="perigo" onclick="apagarUsuario(${u.id}, '${u.nomeGuerra}')">Apagar</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("formNovoUsuario").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        nomeGuerra: document.getElementById("novoNomeGuerra").value.trim(),
+        senha: document.getElementById("novaSenhaUsuario").value,
+        role: document.getElementById("novaRoleUsuario").value
+      };
+
+      const res = await fetch(`${API_URL}/api/usuarios`, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        document.getElementById("formNovoUsuario").reset();
+        setMsg("Usuário cadastrado.", true);
+        carregarUsuarios();
+      } else {
+        setMsg("Erro ao cadastrar usuário (nome de guerra já pode existir).");
+      }
+    });
+
+    async function mudarSenhaUsuario(id, nome) {
+      const novaSenha = prompt(`Nova senha para ${nome}:`); if (!novaSenha) return;  const res = await fetch(`${API_URL}/api/usuarios/${id}/senha`, { method: "PUT", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({ novaSenha })
+      });
+
+      if (res.ok) {
+        setMsg(`Senha de ${nome} atualizada.`, true);
+      } else {
+        setMsg("Erro ao atualizar senha.");
+      }
+    }
+
+    async function apagarUsuario(id, nome) {
+      if (!confirm(`Apagar o usuário ${nome}?`)) return;
+
+      const res = await fetch(`${API_URL}/api/usuarios/${id}`, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${token}` } });  if (res.ok) { setMsg(`Usuário ${nome} apagado.`, true);
+        carregarUsuarios();
+      } else {
+        const texto = await res.text();
+        setMsg(texto || "Erro ao apagar usuário.");
+      }
+    }
+
+    carregarAlimentos("TODOS");
+</script>
+</body>
+</html>

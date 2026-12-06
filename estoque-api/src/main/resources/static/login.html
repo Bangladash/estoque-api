@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rancho - Login</title>
+    <style>
+        body {
+          font-family: Arial, sans-serif;
+          background: #141816;
+          color: #f1f5f9;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          height: 100vh;
+          margin: 0;
+        }
+        .card {
+          background: #1e2521;
+          padding: 28px;
+          border-radius: 10px;
+          width: 100%;
+          max-width: 360px;
+          box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+        }
+        h2 {
+          margin-top: 0;
+          margin-bottom: 6px;
+          font-size: 22px;
+        }
+        p {
+          margin-top: 0;
+          color: #94a3b8;
+          font-size: 14px;
+        }
+        label {
+          display: block;
+          margin-top: 14px;
+          margin-bottom: 6px;
+          font-size: 14px;
+        }
+        input {
+          width: 100%;
+          padding: 10px;
+          border-radius: 6px;
+          border: 1px solid #334155;
+          background: #0f1311;
+          color: #fff;
+          box-sizing: border-box;
+        }
+        button {
+          width: 100%;
+          margin-top: 20px;
+          padding: 11px;
+          border: none;
+          border-radius: 6px;
+          background: #2e7d32;
+          color: #fff;
+          font-weight: bold;
+          cursor: pointer;
+        }
+        button:hover {
+          background: #256628;
+        }
+        .erro {
+          margin-top: 12px;
+          color: #f87171;
+          font-size: 13px;
+          min-height: 18px;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>Controle do Rancho</h2>
+    <p>Entre com seu nome de guerra e senha</p>
+
+    <form id="loginForm">
+        <label for="nomeGuerra">Nome de Guerra</label>
+        <input type="text" id="nomeGuerra" placeholder="Ex: Sgt Silva ou Sd Hiago" required />
+
+        <label for="senha">Senha</label>
+        <input type="password" id="senha" placeholder="Digite sua senha" required />
+
+        <button type="submit">Entrar</button>
+        <div class="erro" id="erroMsg"></div>
+    </form>
+</div>
+
+<script>
+    const form = document.getElementById("loginForm");
+    const erroMsg = document.getElementById("erroMsg");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      erroMsg.textContent = "";
+
+      const nomeGuerra = document.getElementById("nomeGuerra").value.trim();
+      const senha = document.getElementById("senha").value;
+
+      try {
+        const response = await fetch("http://localhost:8080/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nomeGuerra, senha })
+        });
+
+        if (!response.ok) {
+          erroMsg.textContent = "Nome de guerra ou senha inválidos.";
+          return;
+        }
+
+        const data = await response.json();
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("nomeGuerra", nomeGuerra);
+
+        window.location.href = "/estoque.html";
+      } catch (err) {
+        erroMsg.textContent = "Não foi possível conectar à API.";
+      }
+    });
+</script>
+</body>
+</html>

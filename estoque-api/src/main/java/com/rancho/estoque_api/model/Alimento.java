@@ -27,4 +27,18 @@ public class Alimento {
     private TipoDeposito tipoDeposito;
 
     private LocalDate dataValidade;
+
+    @Column(nullable = false)
+    private LocalDate dataChegada;
+
+    @PrePersist
+    public void prePersist() {
+        if (this.dataChegada == null) {
+            this.dataChegada = LocalDate.now();
+        }
+    }
+
+
+
+
 }
